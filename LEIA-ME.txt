@@ -1,0 +1,16 @@
+GASTOS DOS VIVEIROS — PACOTE PARA INSTALAR NO CELULAR
+
+Este pacote transforma o site em um aplicativo instalável (PWA).
+
+COMO USAR DE GRAÇA:
+1. Publique o conteúdo desta pasta em uma hospedagem HTTPS gratuita, por exemplo GitHub Pages.
+2. Abra o endereço publicado no Google Chrome do Android.
+3. Toque no menu ⋮ e escolha "Instalar app" ou "Adicionar à tela inicial".
+4. Confirme. O ícone Gastos Viveiros aparecerá na tela do celular.
+
+IMPORTANTE:
+- Não basta abrir o arquivo index.html diretamente no celular: a instalação PWA exige um endereço HTTPS.
+- Os registros continuam salvos no armazenamento do navegador/aparelho (localStorage), como no site original. Não desinstale nem limpe os dados do navegador sem fazer backup.
+- Sem configurar um banco de dados na nuvem, os dados não são sincronizados automaticamente entre celulares.
+- O aplicativo pode abrir offline depois do primeiro acesso, mas a exportação XLSX depende da biblioteca externa; se ela não estiver disponível, o código original oferece exportação CSV.
+- Para usar em mais de um celular com dados compartilhados, será necessário configurar um banco de dados/serviço de sincronização.

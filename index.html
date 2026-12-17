@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Gastos dos viveiros</title>
+<meta name="claude:search" content="Aplicativo de controle de gastos para uma fazenda de camarão com dois viveiros e um berçário. Permite lançar despesas por unidade e categoria (ração, pós-larvas, energia, mão de obra), ver o total do mês e comparar onde o dinheiro está indo. Visual em tons de água e verde. Também chamado de planilha de custos de carcinicultura.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#E6EFEF;--surface:#FFFFFF;--ink:#10282A;--muted:#587072;--line:#CFDEDE;
+  --water:#0B5C61;--on-water:#FFFFFF;--c1:#1B7F95;--c2:#3F9B6A;--c3:#D79A2B;--danger:#B3382C;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1B1D;--surface:#122A2D;--ink:#E4F1F1;--muted:#8FAAAC;--line:#21403F;
+    --water:#4CC2C6;--on-water:#062A2C;--c1:#4DB6CC;--c2:#6CC795;--c3:#EDB74D;--danger:#F08A7E;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1B1D;--surface:#122A2D;--ink:#E4F1F1;--muted:#8FAAAC;--line:#21403F;
+  --water:#4CC2C6;--on-water:#062A2C;--c1:#4DB6CC;--c2:#6CC795;--c3:#EDB74D;--danger:#F08A7E;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding:16px 16px 120px}
+h1{font-size:1.15rem;font-weight:700;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.badge{font-size:.78rem;color:var(--muted)}
+.month{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px}
+.month button{border:0;background:none;width:44px;height:44px;border-radius:10px;font-size:1.3rem}
+.month span{font-weight:600;text-transform:capitalize}
+.total{margin:18px 4px 14px}
+.total small{color:var(--muted);font-weight:500}
+.total strong{display:block;font-size:2.5rem;line-height:1.1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.units{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.u{background:var(--surface);border:2px solid transparent;border-radius:14px;padding:10px 10px 12px;text-align:left;min-width:0}
+.u[aria-pressed="true"]{border-color:var(--water)}
+.u .nm{display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.u .vl{display:block;margin-top:6px;font-weight:700;font-size:.98rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.u .pc{display:block;font-size:.76rem;color:var(--muted)}
+.card{background:var(--surface);border-radius:14px;padding:14px;margin-top:14px}
+.card h2{font-size:.95rem;margin:0 0 10px;font-weight:700}
+.bar{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:10px;font-size:.9rem}
+.bar .t{grid-column:1/-1;height:8px;border-radius:4px;background:var(--bg);overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--water);border-radius:4px}
+.bar b{font-variant-numeric:tabular-nums;font-weight:600}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .tx{flex:1;min-width:0}
+.row .tx b{display:block;font-weight:600;font-size:.95rem}
+.row .tx span{display:block;font-size:.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .am{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.x{border:0;background:none;color:var(--muted);width:40px;height:40px;border-radius:10px;font-size:1.1rem}
+.x.confirm{background:var(--danger);color:#fff;width:auto;padding:0 12px;font-size:.85rem;font-weight:600}
+.empty{color:var(--muted);padding:6px 0 2px;font-size:.92rem}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--water);color:var(--on-water);border:0;border-radius:999px;padding:0 26px;height:54px;font-weight:700;font-size:1rem;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.sheet{position:fixed;inset:0;background:rgba(5,20,22,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.on{display:flex}
+.panel{background:var(--surface);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:92%;overflow-y:auto}
+.panel h2{margin:0 0 12px;font-size:1.05rem}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.seg button{border:2px solid var(--line);background:none;border-radius:12px;height:46px;font-weight:600;font-size:.88rem}
+.seg button[aria-pressed="true"]{border-color:var(--water);background:var(--bg)}
+label{display:block;font-size:.85rem;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;padding:0 12px}
+.amount{font-size:1.4rem;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--danger);font-size:.85rem;min-height:1.2em;margin-top:8px}
+.actions{display:flex;gap:10px;margin-top:10px}
+.actions button{flex:1;height:50px;border-radius:12px;font-weight:700;border:1px solid var(--line);background:none}
+.actions .ok{background:var(--water);color:var(--on-water);border-color:var(--water)}
+.fin{width:100%;height:50px;border-radius:12px;border:2px solid var(--water);background:none;color:var(--water);font-weight:700;margin-top:6px}
+.dl{border:1px solid var(--line);background:none;border-radius:10px;height:40px;padding:0 12px;font-weight:600;font-size:.85rem;color:var(--water);white-space:nowrap}
+.hist .row .tx span{white-space:normal}
+.msg{font-size:.85rem;color:var(--muted);margin:0 0 8px}
+.pl{background:var(--bg);border-radius:12px;padding:8px;margin-bottom:8px}
+.pl input{background:var(--surface)}
+.pl .pn{margin-bottom:6px}
+.pr{display:grid;grid-template-columns:78px 14px minmax(0,1fr);gap:6px;align-items:center;text-align:center;color:var(--muted)}
+.pr input{height:44px;padding:0 10px;text-align:left;color:var(--ink)}
+.pf{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:.88rem;color:var(--muted)}
+.pf b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rm{border:0;background:none;color:var(--danger);font-weight:600;height:34px;padding:0 6px;font-size:.85rem}
+.addp{width:100%;height:46px;border:2px dashed var(--line);background:none;border-radius:12px;font-weight:600;color:var(--water)}
+.sum{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:12px;font-weight:600}
+.sum strong{font-size:1.45rem;font-weight:800;font-variant-numeric:tabular-nums}
+.row .tx .pd{white-space:normal;margin-top:2px}
+@media (prefers-reduced-motion:no-preference){.panel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+</style>
+
+<meta name="theme-color" content="#0B5C61">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gastos Viveiros">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+</head>
+<body>
+<main>
+  <div class="top"><h1>🦐 Gastos dos viveiros</h1><span class="badge" id="badge"></span></div>
+  <div class="month"><button id="prev" aria-label="Mês anterior">‹</button><span id="mes"></span><button id="next" aria-label="Próximo mês">›</button></div>
+  <div class="total"><small id="tl">Total do mês</small><strong id="tv">R$ 0,00</strong></div>
+  <div class="units" id="units"></div>
+  <div class="card"><h2>Para onde foi o dinheiro</h2><div id="cats"></div></div>
+  <div class="card"><h2 id="lh">Lançamentos</h2><div id="list"></div></div>
+  <div class="card"><h2>Cultivo atual</h2><div id="ciclo"></div></div>
+  <div class="card hist"><h2>Cultivos finalizados</h2><div id="hist"></div><div class="msg" id="hmsg" role="status"></div></div>
+</main>
+<button class="fab" id="fab">+ Novo gasto</button>
+
+<div class="sheet" id="sheet">
+  <div class="panel" role="dialog" aria-labelledby="sh">
+    <h2 id="sh">Novo gasto</h2>
+    <div class="seg" id="fu"></div>
+    <label for="fc">Categoria</label>
+    <select id="fc"></select>
+    <div id="pbox">
+      <label>Produtos</label>
+      <div id="prods"></div>
+      <button class="addp" id="addp" type="button">+ Adicionar produto</button>
+      <div class="sum"><span>Total do gasto</span><strong id="ft">R$ 0,00</strong></div>
+    </div>
+    <div id="sbox" hidden>
+      <label for="fv">Valor (R$)</label>
+      <input id="fv" class="amount" inputmode="decimal" placeholder="0,00" autocomplete="off">
+    </div>
+    <div class="two">
+      <div><label for="fd">Data</label><input id="fd" type="date"></div>
+      <div><label for="fn">Observação</label><input id="fn" placeholder="Opcional" maxlength="80"></div>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+    <div class="actions"><button id="cancel">Cancelar</button><button class="ok" id="save">Salvar gasto</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="fsheet">
+  <div class="panel" role="dialog" aria-labelledby="fh">
+    <h2 id="fh">Finalizar cultivo</h2>
+    <p class="msg" id="fres"></p>
+    <label for="fnome">Nome do cultivo</label>
+    <input id="fnome" maxlength="50">
+    <div class="err" id="ferr" role="alert"></div>
+    <div class="actions"><button id="fcancel">Cancelar</button><button class="ok" id="fok">Finalizar e gerar planilha</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const U={v1:{n:'Viveiro 1',c:'var(--c1)'},v2:{n:'Viveiro 2',c:'var(--c2)'},b:{n:'Berçário',c:'var(--c3)'}};
+const CATS=['Ração','Pós-larvas','Energia e diesel','Energia do poço','Mão de obra','Calcário e fertilizante','Probióticos e insumos','Manutenção','Outros'];
+const $=id=>document.getElementById(id);
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date(),hoje=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+let items=[],mes=hoje.slice(0,7),filtro=null,mode='load',col=null,fu='v1',askDel=null;
+let ciclos=[],colC=null;
+
+// ---------- armazenamento ----------
+const LS='gastos-viveiros-v1',LSC='ciclos-viveiros-v1';
+function lsLoadC(){try{return JSON.parse(localStorage.getItem(LSC)||'[]')}catch(e){return []}}
+function lsSaveC(){try{localStorage.setItem(LSC,JSON.stringify(ciclos))}catch(e){}}
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}}
+async function init(){
+  render();
+  let db=null;
+  try{
+    db=await Promise.race([window.claude?.use?.('db'),new Promise(r=>setTimeout(()=>r(null),6000))]);
+  }catch(e){db=null}
+  if(db){
+    mode='db';col=db.collection('gastos');colC=db.collection('ciclos');
+    col.onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{mode='local';items=lsLoad();ciclos=lsLoadC();render()});
+    colC.onSnapshot(s=>{ciclos=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
+  }else{mode='local';items=lsLoad();ciclos=lsLoadC();}
+  render();
+}
+async function addItem(g){
+  if(mode==='db'){await col.add(g)}
+  else{g.id='l'+Date.now();items.push(g);lsSave();render()}
+}
+async function delItem(id){
+  if(mode==='db'){await col.doc(id).delete()}
+  else{items=items.filter(i=>i.id!==id);lsSave();render()}
+}
+
+// ---------- tela ----------
+function nomeMes(m){const[a,b]=m.split('-');return new Date(a,b-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}
+function render(){
+  $('badge').textContent=mode==='load'?'Carregando…':mode==='db'?'Salvo na nuvem':'Salvo só neste aparelho';
+  $('mes').textContent=nomeMes(mes);
+  const ativos=items.filter(i=>!i.ciclo);drawCiclos(ativos);
+  const doMes=ativos.filter(i=>(i.data||'').startsWith(mes));
+  const tot=k=>doMes.filter(i=>i.unidade===k).reduce((s,i)=>s+(+i.valor||0),0);
+  const geral=Object.keys(U).reduce((s,k)=>s+tot(k),0);
+  $('units').innerHTML=Object.keys(U).map(k=>{
+    const t=tot(k),p=geral?Math.round(t/geral*100):0;
+    return `<button class="u" data-u="${k}" aria-pressed="${filtro===k}"><span class="nm"><i class="dot" style="background:${U[k].c}"></i>${U[k].n}</span><span class="vl">${brl(t)}</span><span class="pc">${p}% do total</span></button>`;
+  }).join('');
+  const vis=filtro?doMes.filter(i=>i.unidade===filtro):doMes;
+  const sel=vis.reduce((s,i)=>s+(+i.valor||0),0);
+  $('tl').textContent=filtro?`Total · ${U[filtro].n}`:'Total do mês';
+  $('tv').textContent=brl(sel);
+  const porCat={};vis.forEach(i=>{porCat[i.categoria]=(porCat[i.categoria]||0)+(+i.valor||0)});
+  const cs=Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
+  $('cats').innerHTML=cs.length?cs.map(([c,v])=>`<div class="bar"><span>${esc(c)}</span><b>${brl(v)}</b><div class="t"><i style="width:${sel?v/sel*100:0}%"></i></div></div>`).join(''):'<div class="empty">Nenhum gasto neste período.</div>';
+  $('lh').textContent=filtro?`Lançamentos · ${U[filtro].n}`:'Lançamentos';
+  const ord=[...vis].sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||0)-(a.criado||0));
+  $('list').innerHTML=ord.length?ord.map(i=>{
+    const u=U[i.unidade]||{n:'?',c:'var(--muted)'};
+    const [y,m,d]=(i.data||'').split('-');
+    const conf=askDel===i.id;
+    return `<div class="row"><i class="dot" style="background:${u.c}"></i><div class="tx"><b>${esc(i.categoria)}</b><span>${d}/${m} · ${u.n}${i.obs?' · '+esc(i.obs):''}</span>${Array.isArray(i.produtos)&&i.produtos.length?`<span class="pd">${i.produtos.map(p=>esc(p.n)+' ('+esc(p.q)+' × '+brl(+p.p||0)+')').join(' · ')}</span>`:''}</div><span class="am">${brl(+i.valor||0)}</span><button class="x${conf?' confirm':''}" data-del="${esc(i.id)}" aria-label="Apagar gasto">${conf?'Apagar?':'✕'}</button></div>`;
+  }).join(''):'<div class="empty">Toque em “Novo gasto” para lançar o primeiro.</div>';
+}
+
+// ---------- formulário ----------
+function drawSeg(){$('fu').innerHTML=Object.keys(U).map(k=>`<button data-fu="${k}" aria-pressed="${fu===k}">${U[k].n}</button>`).join('')}
+function openSheet(){
+  fu=filtro||fu;drawSeg();
+  $('fc').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+  lines=[nl()];drawProds();$('fv').value='';modo();$('fn').value='';$('fd').value=hoje;$('err').textContent='';
+  $('sheet').classList.add('on');setTimeout(()=>$('prods').querySelector('.pn')?.focus(),50);
+}
+function closeSheet(){$('sheet').classList.remove('on')}
+async function salvar(){
+  let ok,v;
+  if(simples()){
+    ok=[];v=num($('fv').value);
+    if(!(v>0)){$('err').textContent='Informe o valor total da energia.';return}
+  }else{
+    ok=lines.filter(l=>sub(l)>0);
+    if(!ok.length){$('err').textContent='Adicione ao menos um produto com quantidade e preço.';return}
+    v=ok.reduce((s,l)=>s+sub(l),0);
+  }
+  if(!$('fd').value){$('err').textContent='Escolha a data do gasto.';return}
+  const g={unidade:fu,categoria:$('fc').value,valor:Math.round(v*100)/100,produtos:ok.map(l=>({n:l.n.trim()||$('fc').value,q:num(l.q),p:num(l.p)})),data:$('fd').value,obs:$('fn').value.trim(),criado:Date.now()};
+  $('save').disabled=true;
+  try{await addItem(g);mes=g.data.slice(0,7);closeSheet();render()}
+  catch(e){$('err').textContent='Não foi possível salvar. Tente de novo.'}
+  $('save').disabled=false;
+}
+
+// ---------- produtos do gasto ----------
+let lines=[];
+const nl=()=>({n:'',q:'1',p:''});
+function num(s){
+  s=String(s).trim();let x;
+  if(s.includes(','))x=parseFloat(s.replace(/\./g,'').replace(',','.'));
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s))x=parseFloat(s.replace(/\./g,''));
+  else x=parseFloat(s);
+  return x>0?x:0;
+}
+const sub=l=>Math.round(num(l.q)*num(l.p)*100)/100;
+function tot(){const t=lines.reduce((s,l)=>s+sub(l),0);$('ft').textContent=brl(t);return t}
+function drawProds(){
+  $('prods').innerHTML=lines.map((l,i)=>`<div class="pl" data-i="${i}"><input class="pn" placeholder="Produto (ex.: Ração 35%)" maxlength="60" value="${esc(l.n)}" aria-label="Nome do produto"><div class="pr"><input class="pq" inputmode="decimal" placeholder="Qtd" value="${esc(l.q)}" aria-label="Quantidade"><span>×</span><input class="pp" inputmode="decimal" placeholder="Preço unitário (R$)" value="${esc(l.p)}" aria-label="Preço unitário"></div><div class="pf"><span>Subtotal <b class="ps">${brl(sub(l))}</b></span>${lines.length>1?`<button class="rm" type="button" data-rm="${i}">Remover</button>`:''}</div></div>`).join('');
+  tot();
+}
+$('prods').oninput=e=>{
+  const r=e.target.closest('.pl');if(!r)return;
+  const l=lines[+r.dataset.i],c=e.target.classList;
+  if(c.contains('pn'))l.n=e.target.value;else if(c.contains('pq'))l.q=e.target.value;else if(c.contains('pp'))l.p=e.target.value;
+  r.querySelector('.ps').textContent=brl(sub(l));tot();
+};
+$('prods').onclick=e=>{
+  const b=e.target.closest('[data-rm]');if(!b)return;
+  lines.splice(+b.dataset.rm,1);drawProds();
+};
+$('addp').onclick=()=>{
+  lines.push(nl());drawProds();
+  const all=$('prods').querySelectorAll('.pn');all[all.length-1].focus();
+};
+
+// energia: valor único, sem lista de produtos
+const simples=()=>['Energia e diesel','Energia do poço'].includes($('fc').value);
+function modo(){const s=simples();$('pbox').hidden=s;$('sbox').hidden=!s}
+$('fc').onchange=()=>{modo();$('err').textContent='';const el=simples()?$('fv'):$('prods').querySelector('.pn');el?.focus()};
+
+// ---------- finalizar cultivo e planilha ----------
+const fdata=s=>{const[y,m,d]=(s||'').split('-');return d?`${d}/${m}/${y}`:'—'};
+const minData=l=>l.reduce((m,i)=>!m||i.data<m?i.data:m,'');
+const soma=l=>Math.round(l.reduce((s,i)=>s+(+i.valor||0),0)*100)/100;
+function drawCiclos(at){
+  $('ciclo').innerHTML=at.length?`<div class="row"><div class="tx"><b>${at.length} gasto${at.length>1?'s':''} neste cultivo</b><span>desde ${fdata(minData(at))}</span></div><span class="am">${brl(soma(at))}</span></div><button class="fin" id="finb">Finalizar cultivo</button>`:'<div class="empty">Lance os gastos do cultivo. Quando ele terminar, finalize para guardar a planilha.</div>';
+  const fim=[...ciclos].sort((a,b)=>(b.fim||'').localeCompare(a.fim||''));
+  $('hist').innerHTML=fim.length?fim.map(c=>`<div class="row"><div class="tx"><b>${esc(c.nome)}</b><span>${fdata(c.inicio)} a ${fdata(c.fim)}</span></div><span class="am">${brl(+c.total||0)}</span><button class="dl" data-dl="${esc(c.id)}">Baixar planilha</button></div>`).join(''):'<div class="empty">Nenhum cultivo finalizado ainda.</div>';
+}
+function abrirFin(){
+  const at=items.filter(i=>!i.ciclo);if(!at.length)return;
+  const ini=minData(at);
+  $('fres').textContent=`${at.length} gasto${at.length>1?'s':''} · ${brl(soma(at))} · desde ${fdata(ini)}. Ao finalizar, a lista zera para o próximo cultivo e a planilha fica guardada em “Cultivos finalizados”.`;
+  $('fnome').value=`Cultivo ${ini.slice(5,7)}/${ini.slice(0,4)}`;$('ferr').textContent='';
+  $('fsheet').classList.add('on');
+}
+function closeF(){$('fsheet').classList.remove('on')}
+async function finalizar(){
+  const at=items.filter(i=>!i.ciclo);if(!at.length)return;
+  const c={nome:$('fnome').value.trim()||'Cultivo',inicio:minData(at),fim:at.reduce((m,i)=>i.data>m?i.data:m,hoje),total:soma(at),qtd:at.length,criado:Date.now()};
+  $('fok').disabled=true;
+  try{
+    let id;
+    if(mode==='db'){const r=await colC.add(c);id=r.id;await Promise.all(at.map(i=>col.doc(i.id).update({ciclo:id})))}
+    else{id='c'+Date.now();ciclos.push({...c,id});lsSaveC();at.forEach(i=>{i.ciclo=id});lsSave()}
+    closeF();render();
+    await baixar({...c,id},at.map(i=>({...i,ciclo:id})));
+  }catch(e){$('ferr').textContent='Não foi possível finalizar. Tente de novo.'}
+  $('fok').disabled=false;
+}
+function montar(c,list){
+  const ks=Object.keys(U),ord=[...list].sort((a,b)=>(a.data||'').localeCompare(b.data||''));
+  const lin=[['Data','Unidade','Categoria','Produto','Qtd','Preço unitário (R$)','Valor (R$)','Observação']];
+  ord.forEach(i=>{
+    const ps=Array.isArray(i.produtos)&&i.produtos.length?i.produtos:[{n:i.categoria,q:1,p:+i.valor||0}];
+    ps.forEach((p,k)=>lin.push([fdata(i.data),(U[i.unidade]||{}).n||'',i.categoria,p.n,+p.q||0,+p.p||0,Math.round((+p.q||0)*(+p.p||0)*100)/100,k?'':(i.obs||'')]));
+  });
+  lin.push([],['','','','','','Total',soma(list)]);
+  const res=[[c.nome],[`Período: ${fdata(c.inicio)} a ${fdata(c.fim)}`],[],['Categoria',...ks.map(k=>U[k].n),'Total']];
+  [...new Set(list.map(i=>i.categoria))].forEach(ct=>{const f=list.filter(i=>i.categoria===ct);res.push([ct,...ks.map(k=>soma(f.filter(i=>i.unidade===k))),soma(f)])});
+  res.push(['Total',...ks.map(k=>soma(list.filter(i=>i.unidade===k))),soma(list)]);
+  const base=c.nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'cultivo';
+  if(window.XLSX){
+    const wb=XLSX.utils.book_new(),a=XLSX.utils.aoa_to_sheet(res),b=XLSX.utils.aoa_to_sheet(lin);
+    a['!cols']=[{wch:26},{wch:14},{wch:14},{wch:14},{wch:14}];
+    b['!cols']=[{wch:12},{wch:14},{wch:24},{wch:28},{wch:8},{wch:18},{wch:14},{wch:30}];
+    XLSX.utils.book_append_sheet(wb,a,'Resumo');XLSX.utils.book_append_sheet(wb,b,'Lançamentos');
+    return {nome:`planilha-${base}.xlsx`,data:XLSX.write(wb,{type:'array',bookType:'xlsx'})};
+  }
+  const csv=lin.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  return {nome:`planilha-${base}.csv`,data:'\ufeff'+csv};
+}
+async function baixar(c,list){
+  const m=$('hmsg');m.textContent='Gerando planilha…';
+  try{
+    const dl=await window.claude?.use?.('downloads');
+    if(!dl){m.textContent='Para baixar, abra o app pelo link do Claude. O cultivo continua guardado aqui.';return}
+    const f=montar(c,list||items.filter(i=>i.ciclo===c.id));
+    await dl.save({filename:f.nome,data:f.data});
+    m.textContent='Planilha baixada.';
+  }catch(e){m.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível baixar agora. Tente de novo em “Cultivos finalizados”.'}
+}
+$('ciclo').onclick=e=>{if(e.target.closest('#finb'))abrirFin()};
+$('hist').onclick=e=>{const b=e.target.closest('[data-dl]');if(!b)return;const c=ciclos.find(x=>x.id===b.dataset.dl);if(c)baixar(c)};
+$('fcancel').onclick=closeF;$('fok').onclick=finalizar;
+$('fsheet').onclick=e=>{if(e.target===$('fsheet'))closeF()};
+
+// ---------- eventos ----------
+function troca(d){const[a,b]=mes.split('-').map(Number);const n=new Date(a,b-1+d,1);mes=`${n.getFullYear()}-${pad(n.getMonth()+1)}`;askDel=null;render()}
+$('prev').onclick=()=>troca(-1);$('next').onclick=()=>troca(1);
+$('fab').onclick=openSheet;$('cancel').onclick=closeSheet;$('save').onclick=salvar;
+$('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet()};
+$('fu').onclick=e=>{const b=e.target.closest('[data-fu]');if(b){fu=b.dataset.fu;drawSeg()}};
+$('units').onclick=e=>{const b=e.target.closest('[data-u]');if(b){filtro=filtro===b.dataset.u?null:b.dataset.u;render()}};
+$('list').onclick=async e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  const id=b.dataset.del;
+  if(askDel===id){askDel=null;try{await delItem(id)}catch(x){}render()}
+  else{askDel=id;render()}
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+init();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>
